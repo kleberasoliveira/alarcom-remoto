@@ -115,6 +115,13 @@ def main():
     except Exception:
         sys.exit("ERRO: segredo RS_PUB_KEY ausente ou invalido (deve ser a chave publica em base64)")
 
+    # O servidor e a chave tambem entram como opcoes fixas. Sem isso o aplicativo
+    # se considera "em servidor publico": mostra o aviso para configurar servidor
+    # proprio, limita opcoes de qualidade e aponta a tela de conta para o
+    # servico do projeto original.
+    CUSTOM_CLIENT["override-settings"]["custom-rendezvous-server"] = server
+    CUSTOM_CLIENT["override-settings"]["key"] = key
+
     print("== 1. Servidor, chave e nome do aplicativo")
     cfg = "libs/hbb_common/src/config.rs"
     replace(cfg, 'pub const RENDEZVOUS_SERVERS: &[&str] = &["rs-ny.rustdesk.com"];',

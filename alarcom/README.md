@@ -22,6 +22,7 @@ O instalador sai em **Releases**, na tag `alarcom`, com o nome `AlarcomSuporte-<
 
 | Opcao | Valor | Pode ser alterada pelo usuario |
 |---|---|---|
+| Servidor de ID e chave | os da Alarcom | nao |
 | Aceitar conexao | so por senha | nao |
 | Acesso direto por IP | desativado | nao |
 | Tamanho da senha de uso unico | 8 | sim |
