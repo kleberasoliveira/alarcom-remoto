@@ -47,12 +47,23 @@ def path(*parts):
     return os.path.join(ROOT, *parts)
 
 
+# No Windows o checkout pode trazer os arquivos com fim de linha CRLF.
+# O texto e tratado sempre com LF e o formato original e devolvido na gravacao.
+_crlf = set()
+
+
 def read(rel):
     with open(path(rel), "r", encoding="utf-8", newline="") as f:
-        return f.read()
+        text = f.read()
+    if "\r\n" in text:
+        _crlf.add(rel)
+        text = text.replace("\r\n", "\n")
+    return text
 
 
 def write(rel, text):
+    if rel in _crlf:
+        text = text.replace("\n", "\r\n")
     with open(path(rel), "w", encoding="utf-8", newline="") as f:
         f.write(text)
 
