@@ -20,7 +20,12 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
-APP_NAME = "Alarcom Suporte"
+# Nome tecnico: sem espaco. O instalador do RustDesk so aceita letras, numeros,
+# hifen e sublinhado, porque o nome entra em comandos executados como
+# administrador. Tambem vira o protocolo de link (alarcomsuporte://).
+APP_NAME = "AlarcomSuporte"
+# Nome de exibicao, usado so nos metadados do executavel.
+DISPLAY_NAME = "Alarcom Suporte"
 COMPANY = "Alarcom Comercio de Alarmes e Telecomunicacoes LTDA"
 
 # Padroes embutidos no cliente.
@@ -161,32 +166,20 @@ def main():
         "fn load_custom_client_from_file() {\n",
     )
 
-    print("== 3. Windows: chaves de registro com espaco no nome")
-    win = "src/platform/windows.rs"
-    regex(win, r"reg add \{\} ", 'reg add \\\\"{}\\\\" ', 2)
-    regex(
-        win,
-        r"(reg (?:add|delete) )(HKEY_CLASSES_ROOT\\\\\.?\{ext\}(?:\\\\[A-Za-z]+)*)(?= )",
-        lambda m: m.group(1) + '\\"' + m.group(2) + '\\"',
-        20,
-    )
-    regex(win, r"(reg (?:add|delete) )\{subkey\}(?= )",
-          lambda m: m.group(1) + '\\"{subkey}\\"', 15)
-
-    print("== 4. Textos de identificacao do executavel (nao criticos)")
+    print("== 3. Textos de identificacao do executavel (nao criticos)")
     for toml in ("Cargo.toml", "libs/portable/Cargo.toml"):
-        replace(toml, 'description = "RustDesk Remote Desktop"', f'description = "{APP_NAME}"', required=False)
-        replace(toml, 'ProductName = "RustDesk"', f'ProductName = "{APP_NAME}"', required=False)
-        replace(toml, 'FileDescription = "RustDesk Remote Desktop"', f'FileDescription = "{APP_NAME}"', required=False)
+        replace(toml, 'description = "RustDesk Remote Desktop"', f'description = "{DISPLAY_NAME}"', required=False)
+        replace(toml, 'ProductName = "RustDesk"', f'ProductName = "{DISPLAY_NAME}"', required=False)
+        replace(toml, 'FileDescription = "RustDesk Remote Desktop"', f'FileDescription = "{DISPLAY_NAME}"', required=False)
         replace(toml, 'OriginalFilename = "rustdesk.exe"', f'OriginalFilename = "{APP_NAME}.exe"', required=False)
     rc = "flutter/windows/runner/Runner.rc"
-    replace(rc, '"RustDesk Remote Desktop"', f'"{APP_NAME}"', required=False, count=None)
+    replace(rc, '"RustDesk Remote Desktop"', f'"{DISPLAY_NAME}"', required=False, count=None)
     replace(rc, '"rustdesk.exe"', f'"{APP_NAME}.exe"', required=False, count=None)
     replace(rc, '"RustDesk"', f'"{APP_NAME}"', required=False, count=None)
     # So o nome do publicador muda. A linha de copyright do codigo original fica como esta.
     replace(rc, 'VALUE "CompanyName", "Purslane Tech Pte. Ltd."', f'VALUE "CompanyName", "{COMPANY}"', required=False)
 
-    print("== 5. Esconder o aviso de nova versao do RustDesk (nao critico)")
+    print("== 4. Esconder o aviso de nova versao do RustDesk (nao critico)")
     replace("flutter/lib/desktop/pages/desktop_home_page.dart",
             "updateUrl.isNotEmpty &&", "false &&", required=False)
 

@@ -539,10 +539,10 @@ jobs:
           # Alarcom: o instalador procura o executavel pelo nome do aplicativo.
           # Empacota a partir de uma copia, para nao afetar as etapas seguintes.
           cp -r ./rustdesk ./alarcom-dist
-          mv ./alarcom-dist/rustdesk.exe "./alarcom-dist/Alarcom Suporte.exe"
+          mv ./alarcom-dist/rustdesk.exe ./alarcom-dist/AlarcomSuporte.exe
           pushd ./libs/portable
           pip3 install -r requirements.txt
-          python3 ./generate.py -f ../../alarcom-dist/ -o . -e "../../alarcom-dist/Alarcom Suporte.exe"
+          python3 ./generate.py -f ../../alarcom-dist/ -o . -e ../../alarcom-dist/AlarcomSuporte.exe
           popd
           mkdir -p ./SignOutput
           mv ./target/release/rustdesk-portable-packer.exe ./SignOutput/AlarcomSuporte-${{ env.VERSION }}-${{ matrix.job.arch }}.exe
