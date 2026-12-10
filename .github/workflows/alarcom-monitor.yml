@@ -1,0 +1,63 @@
+name: Monitorar download do site
+
+# Confere de hora em hora se o executavel publicado no site da Alarcom continua
+# identico ao que foi compilado. Se o arquivo, ou o link da pagina, for
+# trocado, a execucao falha e o GitHub envia um e-mail ao dono do repositorio.
+#
+# Configuracao (Settings -> Secrets and variables -> Actions -> aba Variables):
+#   ALARCOM_PAGE_URL        https://www.alarcomtelecom.com.br/suporte/
+#   ALARCOM_DOWNLOAD_URL    endereco completo do .exe publicado
+#   ALARCOM_DOWNLOAD_SHA256 SHA-256 do .exe baixado do GitHub (fonte confiavel)
+#
+# Ao publicar uma versao nova no site, atualize as duas ultimas variaveis.
+
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Conferir pagina e executavel publicados
+        env:
+          PAGE_URL: ${{ vars.ALARCOM_PAGE_URL }}
+          DOWNLOAD_URL: ${{ vars.ALARCOM_DOWNLOAD_URL }}
+          ESPERADO: ${{ vars.ALARCOM_DOWNLOAD_SHA256 }}
+        run: |
+          set -euo pipefail
+          if [ -z "$PAGE_URL" ] || [ -z "$DOWNLOAD_URL" ] || [ -z "$ESPERADO" ]; then
+            echo "::error::Variaveis ALARCOM_PAGE_URL, ALARCOM_DOWNLOAD_URL e ALARCOM_DOWNLOAD_SHA256 precisam estar definidas."
+            exit 1
+          fi
+
+          # 1. A pagina ainda aponta para o arquivo esperado?
+          curl -fsSL --retry 3 --max-time 60 -o pagina.html "$PAGE_URL"
+          ARQUIVO=$(basename "$DOWNLOAD_URL")
+          if ! grep -qF "$ARQUIVO" pagina.html; then
+            echo "::error::A pagina de suporte nao aponta mais para $ARQUIVO. Verifique se ela foi alterada."
+            exit 1
+          fi
+          LINKS_EXE=$(grep -oiE 'href="[^"]*\.(exe|msi|zip|bat|cmd|ps1|scr)"' pagina.html | sort -u || true)
+          echo "Links de download encontrados na pagina:"
+          echo "$LINKS_EXE"
+          if [ "$(echo "$LINKS_EXE" | grep -c . || true)" -ne 1 ]; then
+            echo "::error::A pagina tem um numero inesperado de links de download. Verifique se ela foi alterada."
+            exit 1
+          fi
+
+          # 2. O executavel continua identico ao compilado?
+          curl -fsSL --retry 3 --max-time 300 -o arquivo.exe "$DOWNLOAD_URL"
+          ATUAL=$(sha256sum arquivo.exe | cut -d' ' -f1)
+          ESPERADO_MIN=$(echo "$ESPERADO" | tr '[:upper:]' '[:lower:]' | tr -d ' ')
+          echo "SHA-256 esperado: $ESPERADO_MIN"
+          echo "SHA-256 atual:    $ATUAL"
+          if [ "$ATUAL" != "$ESPERADO_MIN" ]; then
+            echo "::error::O executavel publicado NAO corresponde ao compilado. Retire o arquivo do site e investigue."
+            exit 1
+          fi
+          echo "OK: pagina e executavel conferem."
